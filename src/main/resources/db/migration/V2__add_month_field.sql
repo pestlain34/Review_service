@@ -1,0 +1,1 @@
+ALTER TABLE application ADD COLUMN month INTEGER NOT NULL CHECK (month > 0);
