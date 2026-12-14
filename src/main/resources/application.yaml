@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: review-service
+
+  config:
+    import: "optional:file:./.env[.properties]"
+
+  flyway:
+    validate-migration-naming: true
+
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:55432/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+
+
