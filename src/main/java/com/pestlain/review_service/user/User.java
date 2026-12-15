@@ -1,4 +1,4 @@
-package com.pestlain.review_service;
+package com.pestlain.review_service.user;
 
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -18,21 +18,21 @@ import java.util.UUID;
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    UUID id;
+    private UUID id;
 
     @Column(nullable = false, unique = true)
-    String username;
+    private String username;
 
     @Column(nullable = false)
-    String passwordHash;
+    private String passwordHash;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    UserStatus role;
+    private UserStatus role;
 
     @CreationTimestamp
     @Column(nullable = false)
-    Instant createdAt;
+    private Instant createdAt;
 
 
     @Override

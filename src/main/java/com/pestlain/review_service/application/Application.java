@@ -1,5 +1,6 @@
-package com.pestlain.review_service;
+package com.pestlain.review_service.application;
 
+import com.pestlain.review_service.user.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,10 +21,10 @@ import java.util.UUID;
 public class Application {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    UUID id;
+    private UUID id;
 
     @Column(nullable = false)
-    String text;
+    private String text;
 
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
@@ -36,11 +37,11 @@ public class Application {
     ApplicationStatus status;
 
     @Column
-    String rejectReason;
+    private String rejectReason;
 
     @Column(nullable = false)
     @CreationTimestamp
-    Instant createdAt;
+    private Instant createdAt;
 
     @Setter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
