@@ -17,9 +17,6 @@ public record UpdateApplicationRequest(
         Integer month,
 
         @NotBlank
-        String text,
-
-        @NotNull
-        UUID userId
+        String text
 ) {
 }

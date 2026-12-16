@@ -16,10 +16,8 @@ public record CreateApplicationRequest(
     Integer month,
 
     @NotBlank
-    String text,
+    String text
 
-    @NotNull
-    UUID userId
 
 ) {
 }

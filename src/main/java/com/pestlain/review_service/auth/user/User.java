@@ -1,4 +1,4 @@
-package com.pestlain.review_service.user;
+package com.pestlain.review_service.auth.user;
 
 import jakarta.persistence.*;
 import lombok.Getter;

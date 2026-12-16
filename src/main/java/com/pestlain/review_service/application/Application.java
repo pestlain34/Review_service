@@ -1,6 +1,6 @@
 package com.pestlain.review_service.application;
 
-import com.pestlain.review_service.user.User;
+import com.pestlain.review_service.auth.user.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
