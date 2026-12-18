@@ -8,6 +8,7 @@ import com.pestlain.review_service.auth.user.User;
 import com.pestlain.review_service.auth.user.UserRepository;
 import com.pestlain.review_service.auth.user.UserStatus;
 import com.pestlain.review_service.common.ConflictException;
+import com.pestlain.review_service.common.NotFoundException;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -25,6 +27,8 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProperties jwtProperties;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final RefreshTokenRevoker refreshTokenRevoker;
     private String dummyHash;
 
     @Transactional
@@ -37,6 +41,7 @@ public class AuthService {
         User saved = userRepository.save(user);
         return new UserResponse(saved.getId(), saved.getUsername(), saved.getRole());
     }
+    @Transactional
     public TokenResponse login(LoginRequest request){
         User user = userRepository.findByUsername(request.username()).orElse(null);
         String hash = user == null ? dummyHash: user.getPasswordHash();
@@ -44,11 +49,45 @@ public class AuthService {
         if(user == null || !passwordMatches){
             throw new BadCredentialsException("Неверный логин или пароль");
         }
-        return new TokenResponse(tokenService.issue(user), "Bearer", jwtProperties.accessTtl().toSeconds());
+        user = userRepository.findByIdForUpdate(user.getId()).orElseThrow();
+        return new TokenResponse(tokenService.issue(user), "Bearer", jwtProperties.accessTtl().toSeconds(), tokenService.issueRefreshToken(user.getId()));
     }
     @PostConstruct
     void initDummyHash(){
         dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
+    @Transactional
+    public void logout(String rawToken) {
+        String hash = tokenService.sha256(rawToken);
+
+        refreshTokenRepository.findUserIdByTokenHash(hash)
+                .ifPresent(userId -> {
+                    userRepository.findByIdForUpdate(userId).orElseThrow();
+
+                    refreshTokenRepository.findByTokenHash(hash)
+                            .filter(token -> token.getRevokedAt() == null)
+                            .ifPresent(token -> token.setRevokedAt(Instant.now()));
+                });
+    }
+    @Transactional(noRollbackFor = BadCredentialsException.class)
+    public TokenResponse refresh(String rawToken){
+        UUID userId = refreshTokenRepository.findUserIdByTokenHash(tokenService.sha256(rawToken))
+                .orElseThrow(()-> new BadCredentialsException("Токен не действителен"));
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(()-> new BadCredentialsException("Токен не действителен"));
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(tokenService.sha256(rawToken))
+                .orElseThrow(()-> new BadCredentialsException("Токен не действителен"));
+        if(stored.getRevokedAt() != null){
+            refreshTokenRevoker.revokeAllForUser(stored.getUserId());
+            throw new BadCredentialsException("Токен не действителен");
+        }
+        if(stored.getExpiresAt().isBefore(Instant.now())){
+            throw new BadCredentialsException("Токен не действителен");
+        }
+        stored.setRevokedAt(Instant.now());
+        return new TokenResponse(tokenService.issue(user), "Bearer", jwtProperties.accessTtl().toSeconds(), tokenService.issueRefreshToken(user.getId()));
+
+
     }
 
 }

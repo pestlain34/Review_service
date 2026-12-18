@@ -21,6 +21,7 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     access-ttl: PT15M
+    refresh-ttl: P30D
 
 
 

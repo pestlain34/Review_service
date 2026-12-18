@@ -1,9 +1,6 @@
 package com.pestlain.review_service.auth;
 
-import com.pestlain.review_service.auth.dto.LoginRequest;
-import com.pestlain.review_service.auth.dto.RegisterRequest;
-import com.pestlain.review_service.auth.dto.TokenResponse;
-import com.pestlain.review_service.auth.dto.UserResponse;
+import com.pestlain.review_service.auth.dto.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,5 +21,14 @@ public class AuthController {
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request){
         return authService.login(request);
+    }
+    @PostMapping("/logout")
+    public void logout(@Valid @RequestBody RefreshRequest request){
+        authService.logout(request.refreshToken());
+    }
+
+    @PostMapping("/refresh")
+    public TokenResponse refresh(@Valid @RequestBody RefreshRequest request){
+        return authService.refresh(request.refreshToken());
     }
 }
