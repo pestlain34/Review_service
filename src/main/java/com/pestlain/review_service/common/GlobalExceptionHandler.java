@@ -1,15 +1,12 @@
 package com.pestlain.review_service.common;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
 
 
 @RestControllerAdvice
@@ -37,6 +34,18 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleAuthFailure(AuthenticationException e){
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Неверный пароль или username");
         problem.setTitle("Аутентификация не пройдена");
+        return problem;
+    }
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail handleConflict(ConflictException e){
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Данные уже обработаны");
+        problem.setTitle("Конфликт данных");
+        return problem;
+    }
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleIncorrectInput(IllegalArgumentException e){
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Некорректный ввод");
+        problem.setTitle("Некорректно введены данные");
         return problem;
     }
 
