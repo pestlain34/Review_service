@@ -48,6 +48,12 @@ public class GlobalExceptionHandler {
         problem.setTitle("Некорректно введены данные");
         return problem;
     }
+    @ExceptionHandler(IdempotencyMismatchException.class)
+    public ProblemDetail handleIdempotencyMismatch(IdempotencyMismatchException e){
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "Несовпадение хэша у ключа идемпотентности");
+        problem.setTitle("Неверный хэш");
+        return problem;
+    }
 
 
 

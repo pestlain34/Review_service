@@ -9,6 +9,7 @@ import com.pestlain.review_service.auth.user.UserRepository;
 import com.pestlain.review_service.auth.user.UserStatus;
 import com.pestlain.review_service.common.ConflictException;
 import com.pestlain.review_service.common.NotFoundException;
+import com.pestlain.review_service.utils.HashUtils;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class AuthService {
     private final JwtProperties jwtProperties;
     private final RefreshTokenRepository refreshTokenRepository;
     private final RefreshTokenRevoker refreshTokenRevoker;
+    private final HashUtils hashUtils;
     private String dummyHash;
 
     @Transactional
@@ -62,7 +64,7 @@ public class AuthService {
     }
     @Transactional
     public void logout(String rawToken) {
-        String hash = tokenService.sha256(rawToken);
+        String hash = hashUtils.sha256(rawToken);
 
         refreshTokenRepository.findUserIdByTokenHash(hash)
                 .ifPresent(userId -> {
@@ -75,11 +77,11 @@ public class AuthService {
     }
     @Transactional(noRollbackFor = BadCredentialsException.class)
     public TokenResponse refresh(String rawToken){
-        UUID userId = refreshTokenRepository.findUserIdByTokenHash(tokenService.sha256(rawToken))
+        UUID userId = refreshTokenRepository.findUserIdByTokenHash(hashUtils.sha256(rawToken))
                 .orElseThrow(()-> new BadCredentialsException("Токен не действителен"));
         User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(()-> new BadCredentialsException("Токен не действителен"));
-        RefreshToken stored = refreshTokenRepository.findByTokenHash(tokenService.sha256(rawToken))
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(hashUtils.sha256(rawToken))
                 .orElseThrow(()-> new BadCredentialsException("Токен не действителен"));
         if(stored.getRevokedAt() != null){
             log.warn("Повторное использование refresh-токена, отозваны все: userId ={}", stored.getUserId());

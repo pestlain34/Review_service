@@ -6,6 +6,8 @@ import com.pestlain.review_service.application.dto.DecisionRequest;
 import com.pestlain.review_service.application.dto.UpdateApplicationRequest;
 import com.pestlain.review_service.idempotency.IdempotencyExecutor;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -33,8 +35,15 @@ public class ApplicationController {
         return applicationService.findAll(userId(jwt));
     }
     @PostMapping
-    public ResponseEntity<ApplicationResponse> create(@Valid @RequestBody CreateApplicationRequest request,  @AuthenticationPrincipal Jwt jwt, @RequestHeader(value = "Idempotency-key", required = false) String idempotencyKey){
-        ApplicationResponse created = (idempotencyKey == null) ? applicationService.create(request, userId(jwt)) : idempotencyExecutor.execute(userId(jwt), idempotencyKey, ApplicationResponse.class, ()->applicationService.create(request, userId(jwt)));
+    public ResponseEntity<ApplicationResponse> create(
+            @Valid @RequestBody CreateApplicationRequest request,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "Idempotency-key", required = false)
+            @Size(min = 1, max = 255)
+            @Pattern(regexp = "\\S+")
+            String idempotencyKey
+    ){
+        ApplicationResponse created = (idempotencyKey == null) ? applicationService.create(request, userId(jwt)) : idempotencyExecutor.execute(userId(jwt), idempotencyKey, ApplicationResponse.class, ()->applicationService.create(request, userId(jwt)), request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
     }

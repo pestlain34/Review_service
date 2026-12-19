@@ -1,6 +1,7 @@
 package com.pestlain.review_service.auth;
 
 import com.pestlain.review_service.auth.user.User;
+import com.pestlain.review_service.utils.HashUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -24,6 +25,7 @@ public class TokenService {
     private final JwtEncoder jwtEncoder;
     private final JwtProperties jwtProperties;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final HashUtils hashUtils;
 
     public String issue(User user){
         Instant now = Instant.now();
@@ -39,16 +41,7 @@ public class TokenService {
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 
     }
-    public String sha256(String value){
-        try{
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        }
-        catch(NoSuchAlgorithmException e){
-            throw new IllegalStateException(e);
-        }
-    }
+
     public String issueRefreshToken(UUID userId){
         byte[] bytes = new byte[32];
         new SecureRandom().nextBytes(bytes);
@@ -56,7 +49,7 @@ public class TokenService {
         RefreshToken entity = new RefreshToken();
         entity.setUserId(userId);
         entity.setExpiresAt(Instant.now().plus(jwtProperties.refreshTtl()));
-        entity.setTokenHash(sha256(token));
+        entity.setTokenHash(hashUtils.sha256(token));
         refreshTokenRepository.save(entity);
         return token;
     }

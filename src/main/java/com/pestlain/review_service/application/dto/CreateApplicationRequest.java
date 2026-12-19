@@ -9,6 +9,7 @@ public record CreateApplicationRequest(
 
     @Min(1)
     @NotNull
+    @Digits(integer = 13, fraction = 2)
     BigDecimal amount,
 
     @Min(1)

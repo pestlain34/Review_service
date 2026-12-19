@@ -32,6 +32,9 @@ public class IdempotencyKey {
     @CreationTimestamp
     private Instant createdAt;
 
+    @Column(nullable = false, length = 64)
+    private String requestHash;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", updatable = false)
     private User user;
