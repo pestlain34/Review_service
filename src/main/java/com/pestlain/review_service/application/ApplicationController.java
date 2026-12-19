@@ -4,6 +4,7 @@ import com.pestlain.review_service.application.dto.ApplicationResponse;
 import com.pestlain.review_service.application.dto.CreateApplicationRequest;
 import com.pestlain.review_service.application.dto.DecisionRequest;
 import com.pestlain.review_service.application.dto.UpdateApplicationRequest;
+import com.pestlain.review_service.idempotency.IdempotencyExecutor;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ import java.util.UUID;
 @RequestMapping("/api/applications")
 public class ApplicationController {
     private final ApplicationService applicationService;
+    private final IdempotencyExecutor idempotencyExecutor;
 
     @GetMapping("/{id}")
     public ApplicationResponse findById(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt, Authentication authentication){return applicationService.find(id, userId(jwt), authentication);}
@@ -31,13 +33,13 @@ public class ApplicationController {
         return applicationService.findAll(userId(jwt));
     }
     @PostMapping
-    public ResponseEntity<ApplicationResponse> create(@Valid @RequestBody CreateApplicationRequest request,  @AuthenticationPrincipal Jwt jwt){
-        ApplicationResponse created = applicationService.create(request, userId(jwt));
+    public ResponseEntity<ApplicationResponse> create(@Valid @RequestBody CreateApplicationRequest request,  @AuthenticationPrincipal Jwt jwt, @RequestHeader(value = "Idempotency-key", required = false) String idempotencyKey){
+        ApplicationResponse created = (idempotencyKey == null) ? applicationService.create(request, userId(jwt)) : idempotencyExecutor.execute(userId(jwt), idempotencyKey, ApplicationResponse.class, ()->applicationService.create(request, userId(jwt)));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
     }
     @PutMapping("/{id}")
-    public ApplicationResponse update(@Valid @RequestBody UpdateApplicationRequest request, UUID id,  @AuthenticationPrincipal Jwt jwt){
+    public ApplicationResponse update(@Valid @RequestBody UpdateApplicationRequest request, @PathVariable UUID id,  @AuthenticationPrincipal Jwt jwt){
         return applicationService.update(request,id, userId(jwt));
     }
     @DeleteMapping("/{id}")

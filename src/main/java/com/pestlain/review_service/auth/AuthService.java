@@ -11,6 +11,7 @@ import com.pestlain.review_service.common.ConflictException;
 import com.pestlain.review_service.common.NotFoundException;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class AuthService {
     private final TokenService tokenService;
     private final UserRepository userRepository;
@@ -47,9 +49,11 @@ public class AuthService {
         String hash = user == null ? dummyHash: user.getPasswordHash();
         boolean passwordMatches = passwordEncoder.matches(request.password(), hash);
         if(user == null || !passwordMatches){
+            log.warn("Неудачная попытка входа: username = {}", request.username());
             throw new BadCredentialsException("Неверный логин или пароль");
         }
         user = userRepository.findByIdForUpdate(user.getId()).orElseThrow();
+        log.info("Вход выполнен: userId={}", user.getId());
         return new TokenResponse(tokenService.issue(user), "Bearer", jwtProperties.accessTtl().toSeconds(), tokenService.issueRefreshToken(user.getId()));
     }
     @PostConstruct
@@ -78,6 +82,7 @@ public class AuthService {
         RefreshToken stored = refreshTokenRepository.findByTokenHash(tokenService.sha256(rawToken))
                 .orElseThrow(()-> new BadCredentialsException("Токен не действителен"));
         if(stored.getRevokedAt() != null){
+            log.warn("Повторное использование refresh-токена, отозваны все: userId ={}", stored.getUserId());
             refreshTokenRevoker.revokeAllForUser(stored.getUserId());
             throw new BadCredentialsException("Токен не действителен");
         }

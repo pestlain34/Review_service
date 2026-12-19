@@ -23,5 +23,15 @@ app:
     access-ttl: PT15M
     refresh-ttl: P30D
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, flyway
+
+  endpoint:
+    health:
+      show-details: when-authorized
+      roles: ADMIN
 
 
